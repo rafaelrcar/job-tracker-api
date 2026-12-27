@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Job Tracker — Candidaturas</title>
+  <meta name="description" content="Dashboard para acompanhar candidaturas a vagas, servido pela Job Tracker API." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f6b54'/><path d='M9 9v14M16 9v9M23 9v5' stroke='white' stroke-width='4' stroke-linecap='round'/></svg>" />
+  <script>
+    /* Antes do CSS, para a página não piscar no tema errado. */
+    const savedTheme = localStorage.getItem("job-tracker-theme");
+    if (savedTheme === "light" || savedTheme === "dark") {
+      document.documentElement.dataset.theme = savedTheme;
+    }
+  </script>
+  <link rel="stylesheet" href="/styles.css?v=2" />
+  <script type="module" src="/app.js?v=2"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1 class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" /><path d="M9 9v14M16 9v9M23 9v5" /></svg>
+        Job Tracker
+      </h1>
+      <nav class="tabs" aria-label="Visualizações">
+        <a href="#quadro" data-view="quadro">Quadro</a>
+        <a href="#lista" data-view="lista">Lista</a>
+        <a href="#painel" data-view="painel">Painel</a>
+      </nav>
+      <div class="topbar-actions">
+        <button class="btn btn-quiet" id="settings-btn" type="button">Ajustes</button>
+        <button class="btn btn-primary" id="new-btn" type="button" aria-label="Nova candidatura">Nova<span class="wide-only">&nbsp;candidatura</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" role="alert" hidden>
+      <div><strong id="banner-title"></strong><span id="banner-text"></span></div>
+      <button class="btn" id="banner-action" type="button"></button>
+    </div>
+
+    <dl class="summary" id="summary" aria-label="Resumo"></dl>
+
+    <section class="filters" id="filters" aria-label="Filtros">
+      <input id="search" type="search" placeholder="Buscar empresa, cargo, local ou nota" aria-label="Buscar candidaturas" />
+      <select id="status-filter" aria-label="Filtrar por status"><option value="">Todos os status</option></select>
+      <select id="model-filter" aria-label="Filtrar por modelo de trabalho"><option value="">Todos os modelos</option></select>
+      <button class="btn btn-quiet" id="clear-filters" type="button" hidden>Limpar filtros</button>
+      <p id="result-count" aria-live="polite"></p>
+    </section>
+
+    <div id="view" aria-busy="true"><p class="loading">Carregando candidaturas…</p></div>
+  </main>
+
+  <dialog id="editor" class="drawer" aria-labelledby="editor-title">
+    <form id="editor-form" novalidate>
+      <header class="drawer-head">
+        <h2 id="editor-title">Nova candidatura</h2>
+        <button class="btn btn-quiet" type="button" data-close>Fechar</button>
+      </header>
+      <div class="drawer-body">
+        <div class="form-grid">
+          <label class="wide">Cargo
+            <input name="role" required maxlength="160" placeholder="Desenvolvedor Python Júnior" />
+          </label>
+          <label class="wide">Empresa
+            <input name="company" required maxlength="120" placeholder="Empresa Exemplo" />
+          </label>
+          <label>Status <select name="status"></select></label>
+          <label>Modelo <select name="work_model"><option value="">Não informado</option></select></label>
+          <label>Data da candidatura <input name="applied_on" type="date" /></label>
+          <label>Prazo <input name="deadline" type="date" /></label>
+          <label>Local <input name="location" maxlength="120" placeholder="São Paulo, SP" /></label>
+          <label>Pretensão (R$/mês) <input name="salary_expectation" type="number" min="0" step="1" inputmode="numeric" placeholder="5000" /></label>
+          <label class="wide">Fonte
+            <input name="source" maxlength="80" list="source-options" placeholder="Gupy, LinkedIn, indicação" />
+            <datalist id="source-options"></datalist>
+          </label>
+          <label class="wide"><span class="label-row">Link da vaga <a id="job-link" target="_blank" rel="noopener noreferrer" hidden>Abrir vaga</a></span>
+            <input name="url" type="url" maxlength="500" placeholder="https://" />
+          </label>
+          <label class="wide">Notas
+            <textarea name="notes" rows="5" placeholder="Contatos, próximos passos, o que estudar"></textarea>
+          </label>
+        </div>
+        <section id="history-section" hidden>
+          <h3>Histórico</h3>
+          <ol class="history" id="history"></ol>
+        </section>
+      </div>
+      <footer class="drawer-foot">
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <button class="btn btn-danger" type="button" id="delete-btn">Excluir</button>
+        <button class="btn btn-primary" type="submit" id="save-btn">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <header class="drawer-head">
+      <h2 id="settings-title">Ajustes</h2>
+      <button class="btn btn-quiet" type="button" data-close>Fechar</button>
+    </header>
+    <form id="key-form" class="setting">
+      <label for="api-key">API key</label>
+      <div class="key-row">
+        <input id="api-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-hint" />
+        <button class="btn" id="toggle-key" type="button">Mostrar</button>
+        <button class="btn btn-primary" type="submit">Usar chave</button>
+      </div>
+      <p class="hint" id="key-hint">Fica guardada só neste navegador. O padrão de desenvolvimento é <code>dev-api-key-change-me</code>.</p>
+    </form>
+    <div class="setting">
+      <label for="theme">Tema</label>
+      <select id="theme">
+        <option value="auto">Igual ao sistema</option>
+        <option value="light">Claro</option>
+        <option value="dark">Escuro</option>
+      </select>
+    </div>
+    <div class="setting">
+      <span class="setting-title">Dados</span>
+      <div class="key-row">
+        <button class="btn" id="export-btn" type="button">Exportar CSV</button>
+        <button class="btn" id="seed-btn" type="button">Carregar exemplos</button>
+        <a class="btn" href="/docs" target="_blank" rel="noopener">Documentação da API</a>
+      </div>
+      <p class="hint">Os exemplos são fictícios e se somam às candidaturas que você já tem.</p>
+    </div>
+  </dialog>
+
+  <dialog id="confirm" class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="confirm-actions">
+      <button class="btn" type="button" id="confirm-no">Cancelar</button>
+      <button class="btn btn-danger-solid" type="button" id="confirm-yes"></button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" popover="manual">
+    <span id="toast-text"></span>
+    <button type="button" id="toast-undo" hidden>Desfazer</button>
+  </div>
+</body>
+</html>
