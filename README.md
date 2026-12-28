@@ -1,5 +1,7 @@
 # Job Tracker API
 
+[![CI](https://github.com/rafaelrcar/job-tracker-api/actions/workflows/ci.yml/badge.svg)](https://github.com/rafaelrcar/job-tracker-api/actions/workflows/ci.yml)
+
 API REST + dashboard web para acompanhar candidaturas a vagas de emprego:
 cadastro, status do processo seletivo, filtros, busca e paginação. Projeto de portfólio de
 **Rafael Ribeiro Carvalho**, feito para demonstrar backend Python limpo, tipado
